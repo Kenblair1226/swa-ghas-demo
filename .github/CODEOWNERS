@@ -1,10 +1,10 @@
-# 請把 @your-org/it-security 換成貴組織實際的 IT／資安團隊。
 # 搭配 main 的 ruleset「Require review from Code Owners」使用。
+# 個人帳號的 repo 無法使用 org team，這裡先指定為 repo 擁有者；改放到組織後請換成 @your-org/it-security 這類團隊。
 
 # 預設：所有變更都要 IT 審核
-*                                   @your-org/it-security
+*                                   @Kenblair1226
 
 # 以下檔案決定「怎麼掃描、怎麼部署、誰能登入」，只有 IT 可以核准變更
-/.github/                           @your-org/it-security
-/azure-pipelines.yml                @your-org/it-security
-/sites/staticwebapp.config.json     @your-org/it-security
+/.github/                           @Kenblair1226
+/azure-pipelines.yml                @Kenblair1226
+/sites/staticwebapp.config.json     @Kenblair1226
