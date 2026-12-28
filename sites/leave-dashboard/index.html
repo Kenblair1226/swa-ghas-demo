@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>部門請假總覽</title>
+  <style>
+    :root { --navy: #0b1f33; --teal: #0e7c86; --tint: #eef5f6; --line: #c9d8dc; --text: #1b2a38; --muted: #5b6b7a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; color: var(--text); background: #fff; line-height: 1.6; }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 24px; }
+    a.back { color: var(--teal); text-decoration: none; font-size: 0.9rem; }
+    a.back:hover, a.back:focus-visible { text-decoration: underline; }
+    h1 { margin: 8px 0 4px; color: var(--navy); font-size: 1.6rem; }
+    .note { margin: 0 0 20px; color: var(--muted); font-size: 0.9rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 20px; }
+    label { font-weight: 700; color: var(--navy); }
+    select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); }
+    select:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .stat { background: var(--navy); color: #fff; border-radius: 12px; padding: 16px 18px; }
+    .stat b { display: block; font-size: 2rem; color: #2dd4bf; line-height: 1.2; }
+    .stat span { font-size: 0.85rem; color: #cfe9ec; }
+    .chart { background: var(--tint); border-radius: 12px; padding: 18px 20px; }
+    .row { display: grid; grid-template-columns: 6.5em 1fr 4em; gap: 12px; align-items: center; padding: 6px 0; }
+    .bar { height: 18px; background: #dcecee; border-radius: 999px; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--teal); border-radius: 999px; }
+    .val { text-align: right; font-variant-numeric: tabular-nums; }
+    footer { margin-top: 24px; color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../">← 回到內部網站入口</a>
+    <h1>部門請假總覽</h1>
+    <p class="note">示範資料，皆為虛構的彙總數字，不含任何個人資料。</p>
+
+    <div class="controls">
+      <label for="month">月份</label>
+      <select id="month"></select>
+    </div>
+
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="total">0</b><span>全公司請假天數</span></div>
+      <div class="stat"><b id="top">–</b><span>請假天數最多的部門</span></div>
+      <div class="stat"><b id="avg">0</b><span>各部門平均天數</span></div>
+    </div>
+
+    <div class="chart" id="chart" role="list" aria-label="各部門請假天數"></div>
+
+    <footer>負責單位：人資部（示範）</footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      // 虛構的彙總資料：各部門每月請假天數
+      var DATA = {
+        "2026-10": { "業務部": 34, "研發部": 41, "財務部": 12, "人資部": 9, "資訊部": 18, "客服部": 27 },
+        "2026-11": { "業務部": 29, "研發部": 37, "財務部": 15, "人資部": 11, "資訊部": 21, "客服部": 24 },
+        "2026-12": { "業務部": 46, "研發部": 52, "財務部": 19, "人資部": 14, "資訊部": 25, "客服部": 38 }
+      };
+      var monthSel = document.getElementById("month");
+      var chart = document.getElementById("chart");
+
+      Object.keys(DATA).sort().forEach(function (m) {
+        var opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m.replace("-", " 年 ") + " 月";
+        monthSel.appendChild(opt);
+      });
+      monthSel.value = Object.keys(DATA).sort().pop();
+
+      function render() {
+        var rows = DATA[monthSel.value] || {};
+        var names = Object.keys(rows);
+        var values = names.map(function (n) { return rows[n]; });
+        var total = values.reduce(function (a, b) { return a + b; }, 0);
+        var max = Math.max.apply(null, values.concat([1]));
+        var topName = names.length ? names[values.indexOf(Math.max.apply(null, values))] : "–";
+
+        document.getElementById("total").textContent = String(total);
+        document.getElementById("top").textContent = topName;
+        document.getElementById("avg").textContent = names.length ? (total / names.length).toFixed(1) : "0";
+
+        chart.textContent = "";
+        names.forEach(function (name) {
+          var row = document.createElement("div");
+          row.className = "row";
+          row.setAttribute("role", "listitem");
+          var label = document.createElement("span");
+          label.textContent = name;
+          var bar = document.createElement("div");
+          bar.className = "bar";
+          var fill = document.createElement("i");
+          fill.style.width = Math.round((rows[name] / max) * 100) + "%";
+          bar.appendChild(fill);
+          var val = document.createElement("span");
+          val.className = "val";
+          val.textContent = rows[name] + " 天";
+          row.appendChild(label); row.appendChild(bar); row.appendChild(val);
+          chart.appendChild(row);
+        });
+      }
+
+      monthSel.addEventListener("change", render);
+      render();
+    })();
+  </script>
+</body>
+</html>

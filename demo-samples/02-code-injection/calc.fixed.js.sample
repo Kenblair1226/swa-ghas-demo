@@ -1,0 +1,31 @@
+// 修正版：不使用 eval()。
+// 只接受三個數字，檢查範圍後用一般的算術運算計算。
+
+(function () {
+  "use strict";
+  var total = document.getElementById("total");
+
+  function readNumber(id, min, max) {
+    var n = Number(document.getElementById(id).value);
+    if (!Number.isFinite(n)) { return null; }
+    return Math.min(Math.max(n, min), max);
+  }
+
+  function calculate() {
+    var price = readNumber("price", 0, 100000000);
+    var qty = readNumber("qty", 0, 1000000);
+    var discount = readNumber("discount", 0, 100);
+    if (price === null || qty === null || discount === null) {
+      total.textContent = "請輸入數字";
+      return;
+    }
+    var amount = Math.round(price * qty * (1 - discount / 100));
+    total.textContent = amount.toLocaleString("zh-TW") + " 元";
+  }
+
+  document.getElementById("quote").addEventListener("submit", function (e) {
+    e.preventDefault();
+    calculate();
+  });
+  calculate();
+})();

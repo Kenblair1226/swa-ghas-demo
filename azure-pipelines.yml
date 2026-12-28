@@ -1,0 +1,79 @@
+# Azure DevOps 方案：同一條管線負責「掃描」與「部署」
+#
+# 合併前關卡：在 main 的分支原則把這條管線設為 build validation，
+#             並加上 status check：AdvancedSecurity/NewHighAndCritical。
+#             （Azure Repos 的 PR 觸發由分支原則設定，YAML 裡的 pr: 區段不適用。）
+# 部署前關卡：Deploy 階段使用 production 環境；在該環境設定 approvals and checks，
+#             階段開始前會暫停等 IT 核准。
+#
+# 需要先建立：
+#   - 變數群組 swa-production，內含秘密變數 SWA_DEPLOYMENT_TOKEN
+#   - 環境 production（Pipelines > Environments）
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - sites
+      - azure-pipelines.yml
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  - stage: Scan
+    displayName: 資安掃描
+    jobs:
+      - job: AdvancedSecurity
+        displayName: GitHub Advanced Security for Azure DevOps
+        timeoutInMinutes: 30
+        steps:
+          - checkout: self
+
+          - task: AdvancedSecurity-Codeql-Init@1
+            displayName: Initialize CodeQL
+            inputs:
+              languages: "javascript"
+              querysuite: "security-extended"
+              enableAutomaticCodeQLInstall: true
+
+          - task: AdvancedSecurity-Dependency-Scanning@1
+            displayName: Dependency scanning
+
+          - task: AdvancedSecurity-Codeql-Analyze@1
+            displayName: Perform CodeQL analysis
+            inputs:
+              WaitForProcessing: true # 等結果處理完成，PR 的 status check 才有資料可判斷
+
+  - stage: Deploy
+    displayName: 部署到 Static Web Apps
+    dependsOn: Scan
+    # 只有 main 上的非 PR 執行才會部署；PR 的 build validation 只跑到掃描為止。
+    condition: >-
+      and(
+        succeeded(),
+        eq(variables['Build.SourceBranch'], 'refs/heads/main'),
+        ne(variables['Build.Reason'], 'PullRequest')
+      )
+    variables:
+      - group: swa-production
+    jobs:
+      - deployment: DeploySwa
+        displayName: Deploy (production)
+        timeoutInMinutes: 15
+        environment: production
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self # deployment job 預設不會簽出原始碼
+
+                - task: AzureStaticWebApp@0
+                  displayName: Deploy sites/ to Static Web Apps
+                  inputs:
+                    app_location: "sites" # 純靜態檔案，直接上傳這個資料夾
+                    skip_app_build: true
+                    skip_api_build: true
+                    azure_static_web_apps_api_token: $(SWA_DEPLOYMENT_TOKEN)

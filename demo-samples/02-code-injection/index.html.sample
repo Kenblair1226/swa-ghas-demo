@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>報價試算</title>
+  <style>
+    body { margin: 0; font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; color: #1b2a38; line-height: 1.6; }
+    .wrap { max-width: 640px; margin: 0 auto; padding: 24px; }
+    h1 { color: #0b1f33; }
+    form { display: grid; gap: 12px; margin: 16px 0; }
+    label { font-weight: 700; color: #0b1f33; }
+    input { font: inherit; padding: 6px 10px; border: 1px solid #c9d8dc; border-radius: 8px; width: 100%; }
+    input:focus-visible { outline: 2px solid #0e7c86; outline-offset: 2px; }
+    button { font: inherit; padding: 8px 16px; border: 0; border-radius: 8px; background: #0e7c86; color: #fff; cursor: pointer; justify-self: start; }
+    button:focus-visible { outline: 2px solid #0b1f33; outline-offset: 2px; }
+    .result { background: #0b1f33; color: #fff; border-radius: 12px; padding: 16px 20px; font-size: 1.2rem; }
+    .result b { color: #2dd4bf; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="../">← 回到內部網站入口</a>
+    <h1>報價試算</h1>
+    <p>輸入單價、數量與折扣，計算報價金額。</p>
+
+    <form id="quote">
+      <div><label for="price">單價（元）</label><input id="price" type="number" min="0" step="1" value="1200"></div>
+      <div><label for="qty">數量</label><input id="qty" type="number" min="0" step="1" value="10"></div>
+      <div><label for="discount">折扣（%）</label><input id="discount" type="number" min="0" max="100" step="1" value="5"></div>
+      <button type="submit">計算</button>
+    </form>
+
+    <div class="result" role="status">報價金額：<b id="total">–</b></div>
+  </div>
+
+  <script src="calc.js"></script>
+</body>
+</html>

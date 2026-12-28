@@ -1,0 +1,43 @@
+# 合併前關卡（GitHub）：CodeQL 程式碼掃描
+#
+# 這個工作流程刻意「不加」paths 篩選。
+# main 的 ruleset 會要求每個 PR 都要有 CodeQL 結果，
+# 如果某個 PR 因為路徑篩選而沒有跑掃描，該 PR 會一直無法合併。
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "30 18 * * 0" # 每週一 02:30（台北時間），補抓新發布的查詢規則
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (javascript-typescript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      security-events: write # 上傳掃描結果
+      contents: read
+      actions: read # 私有 repo 需要
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          build-mode: none
+          queries: security-extended
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:javascript-typescript"

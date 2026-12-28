@@ -1,0 +1,44 @@
+# 部署前關卡（GitHub）：IT 核准後才部署到 Azure Static Web Apps
+#
+# - 只在 main 有變更時執行；PR 不會部署，未經審核的內容不會出現在任何網址上。
+# - job 綁定 production environment。environment 設定 required reviewers 之後，
+#   這個 job 會暫停，等 IT 核准才繼續。
+# - 部署權杖請存成 production environment 的 secret（不要存成 repo secret），
+#   這樣在核准之前，job 讀不到權杖。
+name: Deploy to Azure Static Web Apps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "sites/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swa-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy (production)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # 正式使用時，建議把 action 釘選到 commit SHA，而不是 @v1 標籤。
+      - name: Deploy sites/ to Static Web Apps
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: sites # 純靜態檔案，直接上傳這個資料夾
+          skip_app_build: true
+          skip_api_build: true

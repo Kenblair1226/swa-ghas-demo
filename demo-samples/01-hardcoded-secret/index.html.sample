@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>業務週報</title>
+  <style>
+    body { margin: 0; font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; color: #1b2a38; line-height: 1.6; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 24px; }
+    h1 { color: #0b1f33; }
+    button { font: inherit; padding: 8px 16px; border: 0; border-radius: 8px; background: #0e7c86; color: #fff; cursor: pointer; }
+    button:focus-visible { outline: 2px solid #0b1f33; outline-offset: 2px; }
+    pre { background: #eef5f6; border-radius: 12px; padding: 16px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="../">← 回到內部網站入口</a>
+    <h1>業務週報</h1>
+    <p>示範用的「不良範例」：AI 產生的頁面把 API 金鑰直接寫在前端程式裡。</p>
+    <button type="button" id="load">載入本週數字</button>
+    <pre id="out" role="status">尚未載入</pre>
+  </div>
+
+  <script>
+    // ┌─────────────────────────────────────────────────────────────────────┐
+    // │ 不良範例：金鑰寫死在前端。                                            │
+    // │ Demo 時把下面的預留字串換成「測試用、用完立刻撤銷」的權杖，             │
+    // │ 再 commit 並 push，觀察 push protection 是否擋下。                    │
+    // │ 請勿貼上任何真實、仍在使用的金鑰。                                    │
+    // └─────────────────────────────────────────────────────────────────────┘
+    var API_KEY = "__在這裡貼上測試用權杖__";
+
+    document.getElementById("load").addEventListener("click", function () {
+      var out = document.getElementById("out");
+      out.textContent = "載入中…";
+      fetch("https://api.example.com/v1/sales/weekly", {
+        headers: { Authorization: "Bearer " + API_KEY }
+      })
+        .then(function (res) { return res.json(); })
+        .then(function (data) { out.textContent = JSON.stringify(data, null, 2); })
+        .catch(function () { out.textContent = "載入失敗"; });
+    });
+  </script>
+</body>
+</html>

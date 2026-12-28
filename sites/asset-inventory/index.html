@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IT 設備盤點</title>
+  <style>
+    :root { --navy: #0b1f33; --teal: #0e7c86; --tint: #eef5f6; --line: #c9d8dc; --text: #1b2a38; --muted: #5b6b7a; --amber: #b45309; --amber-bg: #fef3e2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; color: var(--text); background: #fff; line-height: 1.6; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 24px; }
+    a.back { color: var(--teal); text-decoration: none; font-size: 0.9rem; }
+    a.back:hover, a.back:focus-visible { text-decoration: underline; }
+    h1 { margin: 8px 0 4px; color: var(--navy); font-size: 1.6rem; }
+    .note { margin: 0 0 20px; color: var(--muted); font-size: 0.9rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin-bottom: 16px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    label { font-weight: 700; color: var(--navy); font-size: 0.9rem; }
+    input, select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); min-width: 12em; }
+    input:focus-visible, select:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+    .count { color: var(--muted); font-size: 0.9rem; margin: 0 0 8px; }
+    .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+    table { border-collapse: collapse; width: 100%; min-width: 560px; }
+    th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+    th { background: var(--navy); color: #fff; font-weight: 700; }
+    tbody tr:nth-child(odd) { background: var(--tint); }
+    tbody tr:last-child td { border-bottom: 0; }
+    .pill { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+    .ok { background: #dcecee; color: #0a5a63; }
+    .warn { background: var(--amber-bg); color: var(--amber); }
+    .off { background: #e6e9ec; color: var(--muted); }
+    footer { margin-top: 24px; color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="../">← 回到內部網站入口</a>
+    <h1>IT 設備盤點</h1>
+    <p class="note">示範資料，設備編號與位置皆為虛構。</p>
+
+    <form class="controls" id="filters">
+      <div class="field">
+        <label for="q">搜尋編號、類型或位置</label>
+        <input id="q" type="search" autocomplete="off" maxlength="40">
+      </div>
+      <div class="field">
+        <label for="status">狀態</label>
+        <select id="status">
+          <option value="">全部</option>
+          <option value="使用中">使用中</option>
+          <option value="待盤點">待盤點</option>
+          <option value="已報廢">已報廢</option>
+        </select>
+      </div>
+    </form>
+
+    <p class="count" id="count" role="status"></p>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th scope="col">設備編號</th><th scope="col">類型</th><th scope="col">位置</th><th scope="col">狀態</th><th scope="col">上次盤點</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <footer>負責單位：資訊部（示範）</footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      // 虛構的設備清單
+      var ASSETS = [
+        { id: "NB-0101", type: "筆記型電腦", place: "台北 8F", status: "使用中", checked: "2026-11-18" },
+        { id: "NB-0102", type: "筆記型電腦", place: "台北 8F", status: "待盤點", checked: "2026-05-02" },
+        { id: "NB-0147", type: "筆記型電腦", place: "台中 3F", status: "使用中", checked: "2026-11-20" },
+        { id: "MN-0033", type: "螢幕", place: "台北 8F", status: "使用中", checked: "2026-11-18" },
+        { id: "MN-0058", type: "螢幕", place: "高雄 5F", status: "已報廢", checked: "2026-08-30" },
+        { id: "PR-0007", type: "印表機", place: "台北 9F", status: "待盤點", checked: "2026-04-11" },
+        { id: "SW-0012", type: "網路交換器", place: "台北機房", status: "使用中", checked: "2026-12-01" },
+        { id: "PJ-0004", type: "投影機", place: "台中 會議室 A", status: "使用中", checked: "2026-10-07" },
+        { id: "TB-0021", type: "平板", place: "高雄 5F", status: "待盤點", checked: "2026-03-22" },
+        { id: "SV-0003", type: "伺服器", place: "台北機房", status: "使用中", checked: "2026-12-01" }
+      ];
+      var PILL = { "使用中": "ok", "待盤點": "warn", "已報廢": "off" };
+      var q = document.getElementById("q");
+      var status = document.getElementById("status");
+      var rows = document.getElementById("rows");
+      var count = document.getElementById("count");
+
+      function cell(text) {
+        var td = document.createElement("td");
+        td.textContent = text; // 一律用 textContent，不用 innerHTML
+        return td;
+      }
+
+      function render() {
+        var term = q.value.trim().toLowerCase();
+        var wanted = status.value;
+        var shown = ASSETS.filter(function (a) {
+          var hit = !term || (a.id + " " + a.type + " " + a.place).toLowerCase().indexOf(term) !== -1;
+          return hit && (!wanted || a.status === wanted);
+        });
+
+        rows.textContent = "";
+        shown.forEach(function (a) {
+          var tr = document.createElement("tr");
+          tr.appendChild(cell(a.id));
+          tr.appendChild(cell(a.type));
+          tr.appendChild(cell(a.place));
+          var st = document.createElement("td");
+          var pill = document.createElement("span");
+          pill.className = "pill " + (PILL[a.status] || "off");
+          pill.textContent = a.status;
+          st.appendChild(pill);
+          tr.appendChild(st);
+          tr.appendChild(cell(a.checked));
+          rows.appendChild(tr);
+        });
+        if (shown.length === 0) {
+          var tr = document.createElement("tr");
+          var td = cell("沒有符合條件的設備。");
+          td.colSpan = 5;
+          tr.appendChild(td);
+          rows.appendChild(tr);
+        }
+        count.textContent = "顯示 " + shown.length + " 筆，共 " + ASSETS.length + " 筆";
+      }
+
+      document.getElementById("filters").addEventListener("submit", function (e) { e.preventDefault(); });
+      q.addEventListener("input", render);
+      status.addEventListener("change", render);
+      render();
+    })();
+  </script>
+</body>
+</html>

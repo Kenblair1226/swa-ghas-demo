@@ -1,0 +1,17 @@
+# 作業系統與編輯器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 本機設定與機密：一律不進版控
+.env
+.env.*
+*.local
+local.settings.json
+
+# Static Web Apps CLI
+.swa/
+swa-cli.config.json
+
+node_modules/

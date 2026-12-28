@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>內部網站入口</title>
+  <style>
+    :root {
+      --navy: #0b1f33; --teal: #0e7c86; --teal-dark: #0a5a63; --mint: #2dd4bf;
+      --tint: #eef5f6; --line: #c9d8dc; --text: #1b2a38; --muted: #5b6b7a; --bg: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; color: var(--text); background: var(--bg); line-height: 1.6; }
+    header { background: var(--navy); color: #fff; padding: 28px 24px; }
+    .wrap { max-width: 1040px; margin: 0 auto; }
+    .top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    h1 { margin: 0; font-size: 1.6rem; }
+    .sub { margin: 6px 0 0; color: #cfe9ec; font-size: 0.95rem; }
+    .user { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; color: #cfe9ec; }
+    .user a { color: var(--mint); text-decoration: none; border: 1px solid var(--mint); border-radius: 999px; padding: 4px 12px; }
+    .user a:hover, .user a:focus-visible { background: var(--mint); color: var(--navy); outline: none; }
+    main { padding: 28px 24px 48px; }
+    h2 { font-size: 1.1rem; color: var(--navy); margin: 0 0 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 0; }
+    .card { display: block; height: 100%; background: var(--tint); border-radius: 12px; padding: 18px 20px; color: inherit; text-decoration: none; border: 2px solid transparent; }
+    .card:hover, .card:focus-visible { border-color: var(--teal); outline: none; }
+    .tag { display: inline-block; font-size: 0.75rem; font-weight: 700; color: var(--teal-dark); background: #dcecee; border-radius: 999px; padding: 2px 10px; }
+    .card h3 { margin: 10px 0 6px; font-size: 1.1rem; color: var(--navy); }
+    .card p { margin: 0; font-size: 0.9rem; color: var(--text); }
+    .owner { margin-top: 12px !important; font-size: 0.8rem !important; color: var(--muted) !important; }
+    .state { color: var(--muted); font-size: 0.95rem; }
+    footer { border-top: 1px solid var(--line); padding: 16px 24px; color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <div>
+        <h1>內部網站入口</h1>
+        <p class="sub">這裡的每個網站都經過自動資安掃描與 IT 審核後才上線。</p>
+      </div>
+      <div class="user" id="user" aria-live="polite"></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h2>已上架的網站</h2>
+    <p class="state" id="state" role="status">載入中…</p>
+    <ul class="grid" id="sites"></ul>
+  </main>
+
+  <footer>
+    <div class="wrap">要上架新的網站，請在集中儲存庫開 Pull Request。</div>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+      var list = document.getElementById("sites");
+      var state = document.getElementById("state");
+      var userBox = document.getElementById("user");
+      var SAFE_PATH = /^[a-z0-9][a-z0-9-]*\/$/; // 只接受同網站下的單層資料夾
+
+      function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) { node.className = className; }
+        if (text !== undefined) { node.textContent = text; } // 一律用 textContent，不用 innerHTML
+        return node;
+      }
+
+      function renderSites(items) {
+        var shown = 0;
+        items.forEach(function (item) {
+          if (!item || typeof item.path !== "string" || !SAFE_PATH.test(item.path)) { return; }
+          var li = el("li");
+          var link = el("a", "card");
+          link.href = item.path;
+          link.appendChild(el("span", "tag", String(item.type || "網站")));
+          link.appendChild(el("h3", "", String(item.title || item.path)));
+          link.appendChild(el("p", "", String(item.description || "")));
+          link.appendChild(el("p", "owner", "負責單位：" + String(item.owner || "未填寫")));
+          li.appendChild(link);
+          list.appendChild(li);
+          shown += 1;
+        });
+        state.textContent = shown > 0 ? "共 " + shown + " 個網站" : "目前沒有已上架的網站。";
+      }
+
+      fetch("sites.json", { cache: "no-store" })
+        .then(function (res) { if (!res.ok) { throw new Error("HTTP " + res.status); } return res.json(); })
+        .then(function (items) { renderSites(Array.isArray(items) ? items : []); })
+        .catch(function () { state.textContent = "無法載入網站清單，請稍後再試。"; });
+
+      // 顯示登入者。/.auth/me 由 Azure Static Web Apps 提供；在本機預覽時不存在，直接略過。
+      fetch("/.auth/me")
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+          var principal = data && data.clientPrincipal;
+          if (!principal) { return; }
+          userBox.appendChild(el("span", "", String(principal.userDetails || "已登入")));
+          var out = el("a", "", "登出");
+          out.href = "/logout";
+          userBox.appendChild(out);
+        })
+        .catch(function () { /* 本機預覽沒有驗證端點 */ });
+    })();
+  </script>
+</body>
+</html>

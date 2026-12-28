@@ -1,0 +1,16 @@
+[
+  {
+    "path": "leave-dashboard/",
+    "title": "部門請假總覽",
+    "description": "各部門當月請假天數彙總，僅含彙總數字，不含個人資料。",
+    "owner": "人資部",
+    "type": "一頁式網站"
+  },
+  {
+    "path": "asset-inventory/",
+    "title": "IT 設備盤點",
+    "description": "設備清單的查詢與篩選頁面，供資訊部盤點使用。",
+    "owner": "資訊部",
+    "type": "管理頁面"
+  }
+]
