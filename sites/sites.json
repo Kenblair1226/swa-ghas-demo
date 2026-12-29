@@ -1,5 +1,12 @@
 [
   {
+    "path": "room-usage/",
+    "title": "會議室使用統計",
+    "description": "本週各會議室的使用率。",
+    "owner": "總務部",
+    "type": "一頁式網站"
+  },
+  {
     "path": "leave-dashboard/",
     "title": "部門請假總覽",
     "description": "各部門當月請假天數彙總，僅含彙總數字，不含個人資料。",
