@@ -12,5 +12,12 @@
     "description": "設備清單的查詢與篩選頁面，供資訊部盤點使用。",
     "owner": "資訊部",
     "type": "管理頁面"
+  },
+  {
+    "path": "quote-calculator/",
+    "title": "報價試算",
+    "description": "輸入單價、數量與折扣，計算報價金額。",
+    "owner": "業務部",
+    "type": "一頁式網站"
   }
 ]
